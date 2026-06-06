@@ -9,36 +9,37 @@ variable "project_name" {
 }
 
 variable "environment" {
-  description = "Environment name (dev, staging, prod)"
+  description = "Environment name"
   type        = string
   default     = "dev"
 }
 
-# ---------- IGW AND NAT GW ----------
 variable "internet_gateway_id" {
-  description = "ID of the Internet Gateway (for public route table)"
+  description = "Internet Gateway ID for public route table"
   type        = string
 }
 
 variable "nat_gateway_ids" {
-  description = "List of NAT Gateway IDs (for private route tables)"
-  type        = list(string)
+  description = "Map of NAT Gateway IDs for private route tables"
+  type        = map(string)
+  default     = {}
 }
 
-# ---------- SUBNET IDS ----------
+# ================================================
+# GENERIC SUBNET ASSOCIATIONS
+# User defines which subnets go to which route table
+# ================================================
+
 variable "public_subnet_ids" {
-  description = "List of public subnet IDs to associate with public route table"
-  type        = list(string)
+  description = "Map of public subnet IDs to associate with public route table"
+  type        = map(string)
+  default     = {}
 }
 
-variable "private_app_subnet_ids" {
-  description = "List of private app subnet IDs to associate with private route table"
-  type        = list(string)
-}
-
-variable "private_db_subnet_ids" {
-  description = "List of private DB subnet IDs to associate with private route table"
-  type        = list(string)
+variable "private_subnet_ids" {
+  description = "Map of private subnet IDs to associate with private route tables"
+  type        = map(string)
+  default     = {}
 }
 
 variable "tags" {

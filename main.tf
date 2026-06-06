@@ -9,12 +9,7 @@ terraform {
   }
 }
 
-# ================================================
-# PUBLIC ROUTE TABLE
-# Handles traffic for Web Tier (Public Subnets)
-# Routes internet traffic through Internet Gateway
-# ================================================
-
+# ---------- PUBLIC ROUTE TABLE ----------
 resource "aws_route_table" "public" {
   vpc_id = var.vpc_id
 
@@ -35,33 +30,27 @@ resource "aws_route_table" "public" {
 }
 
 # ---------- PUBLIC SUBNET ASSOCIATIONS ----------
-# Attach each public subnet to public route table
 resource "aws_route_table_association" "public" {
-  count = length(var.public_subnet_ids)
+  for_each = var.public_subnet_ids
 
-  subnet_id      = var.public_subnet_ids[count.index]
+  subnet_id      = each.value
   route_table_id = aws_route_table.public.id
 }
 
-# ================================================
-# PRIVATE ROUTE TABLES
-# One per AZ for High Availability
-# Routes internet traffic through NAT Gateway
-# App Tier + DB Tier both use private route tables
-# ================================================
-
+# ---------- PRIVATE ROUTE TABLES ----------
+# One per NAT Gateway
 resource "aws_route_table" "private" {
-  count  = length(var.nat_gateway_ids)
-  vpc_id = var.vpc_id
+  for_each = var.nat_gateway_ids
+  vpc_id   = var.vpc_id
 
   route {
     cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = var.nat_gateway_ids[count.index]
+    nat_gateway_id = each.value
   }
 
   tags = merge(
     {
-      Name        = "${var.project_name}-private-rt-${count.index + 1}"
+      Name        = "${var.project_name}-private-rt-${each.key}"
       Environment = var.environment
       Type        = "Private"
       ManagedBy   = "Terraform"
@@ -70,20 +59,10 @@ resource "aws_route_table" "private" {
   )
 }
 
-# ---------- PRIVATE APP SUBNET ASSOCIATIONS ----------
-# Attach each private app subnet to its own private route table
-resource "aws_route_table_association" "private_app" {
-  count = length(var.private_app_subnet_ids)
+# ---------- PRIVATE SUBNET ASSOCIATIONS ----------
+resource "aws_route_table_association" "private" {
+  for_each = var.private_subnet_ids
 
-  subnet_id      = var.private_app_subnet_ids[count.index]
-  route_table_id = aws_route_table.private[count.index].id
-}
-
-# ---------- PRIVATE DB SUBNET ASSOCIATIONS ----------
-# Attach each private DB subnet to its own private route table
-resource "aws_route_table_association" "private_db" {
-  count = length(var.private_db_subnet_ids)
-
-  subnet_id      = var.private_db_subnet_ids[count.index]
-  route_table_id = aws_route_table.private[count.index].id
+  subnet_id      = each.value
+  route_table_id = aws_route_table.private[each.key].id
 }
